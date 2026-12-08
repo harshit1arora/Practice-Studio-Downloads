@@ -21,10 +21,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source=$(cat source-commit.txt)
+          source=$(tr -d '\r\n' < source-commit.txt)
           [[ "$source" =~ ^[0-9a-f]{40}$ ]]
           tag="build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" PracticeStudio.exe --draft --target "$GITHUB_SHA" --title "Practice Studio · ${source:0:8}" --notes "Windows build from source commit `$source`."
+          gh release create "$tag" PracticeStudio.exe --draft --target "$GITHUB_SHA" --title "Practice Studio · ${source:0:8}" --notes "Windows build from source commit $source."
           mkdir -p "$RUNNER_TEMP/check"
           gh release download "$tag" -p PracticeStudio.exe -D "$RUNNER_TEMP/check"
           cmp PracticeStudio.exe "$RUNNER_TEMP/check/PracticeStudio.exe"
