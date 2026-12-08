@@ -1,0 +1,33 @@
+name: Publish Windows download
+on:
+  push:
+    branches: [main]
+    paths: [PracticeStudio.exe, source-commit.txt, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: public-windows-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish and verify executable
+        if: ${{ hashFiles('PracticeStudio.exe') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=$(cat source-commit.txt)
+          [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+          tag="build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" PracticeStudio.exe --draft --target "$GITHUB_SHA" --title "Practice Studio · ${source:0:8}" --notes "Windows build from source commit `$source`."
+          mkdir -p "$RUNNER_TEMP/check"
+          gh release download "$tag" -p PracticeStudio.exe -D "$RUNNER_TEMP/check"
+          cmp PracticeStudio.exe "$RUNNER_TEMP/check/PracticeStudio.exe"
+          gh release edit "$tag" --draft=false --latest
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/PracticeStudio.exe" -o "$RUNNER_TEMP/public.exe"
+          cmp PracticeStudio.exe "$RUNNER_TEMP/public.exe"
